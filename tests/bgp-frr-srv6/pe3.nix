@@ -13,6 +13,7 @@
     };
   };
   networking = {
+    firewall.enable = false; # TODO rpfilter in firewall!
     iproute2 = {
       enable = true;
       rttablesExtraConfig = ''
@@ -29,10 +30,13 @@
       settings = {
         parameters.ignore.ifname = [ "eth0" ];
         interfaces = {
-          B.link = {
-            state = "up";
-            kind = "vrf";
-            vrf_table = 102;
+          B = {
+            link = {
+              state = "up";
+              kind = "vrf";
+              vrf_table = 102;
+            };
+            sysctl.ipv4.rp_filter = 0;
           };
           eth1 = {
             link = {
@@ -85,6 +89,7 @@
     };
   };
   boot.kernel.sysctl."net.vrf.strict_mode" = 1; # not working
+  boot.kernel.sysctl."net.ipv4.conf.B.rp_filter" = 0;
   systemd.services.frr.preStart = ''
     ${lib.getExe' pkgs.busybox "sysctl"} -w net.vrf.strict_mode=1
   '';
@@ -114,7 +119,7 @@
         neighbor PE peer-group
         neighbor PE remote-as internal
         no neighbor PE enforce-first-as
-        neighbor PE update-source lo
+        neighbor PE update-source loopback
         neighbor PE capability extended-nexthop
         neighbor 2001:db8:1:ffff::1 peer-group PE
         neighbor 2001:db8:1:ffff::1 description PE1

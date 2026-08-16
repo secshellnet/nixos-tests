@@ -32,6 +32,7 @@
         networkConfig = {
           IPv4Forwarding = true;
           IPv6Forwarding = true;
+          IPv4ReversePathFilter = "no";
         };
         routingPolicyRules = [
           {
@@ -78,6 +79,14 @@
         Name = "A";
       };
       vrfConfig.Table = 101;
+    };
+    netdevs."svc" = {
+      enable = true;
+      netdevConfig = {
+        Kind = "vrf";
+        Name = "svc";
+      };
+      vrfConfig.Table = 130;
     };
   };
   networking.localCommands = ''
@@ -163,7 +172,8 @@
           neighbor 192.0.2.133 activate
           neighbor 192.0.2.133 soft-reconfiguration inbound
           rd vpn export 10.0.0.2:101
-          rt vpn both 65000:101
+          rt vpn export 65000:101
+          rt vpn import 65000:101 65000:130
           export vpn
           import vpn
         exit-address-family
@@ -172,7 +182,36 @@
           neighbor 2001:db8:10:132::1 activate
           neighbor 2001:db8:10:132::1 soft-reconfiguration inbound
           rd vpn export 10.0.0.2:101
-          rt vpn both 65000:101
+          rt vpn export 65000:101
+          rt vpn import 65000:101 65000:130
+          export vpn
+          import vpn
+        exit-address-family
+      exit
+
+      router bgp 65000 vrf svc
+        bgp router-id 10.0.0.2
+        no bgp ebgp-requires-policy
+        no bgp reject-as-sets
+        no bgp default ipv4-unicast
+        no bgp network import-check
+        ! TODO neighbor
+        sid vpn per-vrf export 130
+
+        address-family ipv4 unicast
+          ! TODO neighbor
+          rd vpn export 10.0.0.2:130
+          rt vpn export 65000:130
+          rt vpn import 65000:130 65000:101
+          export vpn
+          import vpn
+        exit-address-family
+
+        address-family ipv6 unicast
+          ! TODO neighbor
+          rd vpn export 10.0.0.2:130
+          rt vpn export 65000:130
+          rt vpn import 65000:130 65000:101
           export vpn
           import vpn
         exit-address-family

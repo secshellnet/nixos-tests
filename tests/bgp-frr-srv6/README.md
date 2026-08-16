@@ -21,6 +21,7 @@ flowchart LR
   P1 --4--- PE2 --11--- CE2
   P1 --5--- PE3 --21--- CE4
   PE2 --6--- PE1
+  PE2 --30--- Psvc
 ```
 
 ## Addresses
@@ -31,6 +32,7 @@ flowchart LR
 | PE1    |                         | 2001:db8:1::/48 (lo: :ffff::1)|
 | PE2    |                         | 2001:db8:2::/48 (lo: :ffff::1)|
 | PE3    |                         | 2001:db8:3::/48 (lo: :ffff::1)|
+| Psvc   |                         |                               |
 | CE1    | 10.10.1.0/24 (lo: .100) | 3fff:aaaa:1::/48 (lo: ::100)  |
 | CE2    | 10.10.2.0/24 (lo: .100) | 3fff:aaaa:2::/48 (lo: ::100)  |
 | CE3    | 10.20.1.0/24 (lo: .100) | 3fff:bbbb:1::/48 (lo: ::100)  |
@@ -44,6 +46,7 @@ flowchart LR
 | PE1    | legacy networking options | FRR (isisd,bgpd) |
 | PE2    | systemd-network           | FRR (isisd,bgpd)*|
 | PE3    | ifstate                   | FRR (isisd,bgpd) |
+| Psvc   | ifstate                   | FRR (bgpd)       |
 | CE1    | systemd-network           | FRR (bgpd)       |
 | CE2    | legacy networking options | BIRD             |
 | CE3    | legacy networking options | FRR (bgpd)       |

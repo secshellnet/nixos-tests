@@ -22,12 +22,6 @@
   };
   networking = {
     interfaces = {
-      lo.ipv6.addresses = [
-        {
-          address = "2001:db8:1:ffff::1";
-          prefixLength = 128;
-        }
-      ];
       eth1 = { }; # set interface up
       eth2 = {
         ipv4.addresses = [
@@ -53,6 +47,9 @@
       ip -6 rule del pref 0
       ip -6 rule add from all lookup local pref 32765
 
+      ip link add loopback type dummy
+      ip -6 address add 2001:db8:1:ffff::1/128 dev loopback
+
       ip -6 rule add from 2001:db8:3:ffff::1 to 2001:db8:2::/48 lookup main pref 500
       ip -6 rule add from 2001:db8:3:ffff::1 to 2001:db8:3::/48 lookup main pref 500
 
@@ -68,6 +65,7 @@
       ip addr add 2001:db8:10:128::2/64 dev eth2
     '';
   };
+
   boot.kernel.sysctl = {
     "net.ipv4.conf.all.forwarding" = 1;
     "net.ipv6.conf.all.forwarding" = 1;
@@ -75,11 +73,125 @@
     "net.ipv6.conf.eth1.seg6_enabled" = 1;
     "net.ipv6.conf.eth4.seg6_enabled" = 1;
 
+    "net.ipv4.conf.A.rp_filter" = 0;
+    "net.ipv4.conf.B.rp_filter" = 0;
+
     "net.vrf.strict_mode" = 1; # not working
   };
   systemd.services.frr.preStart = ''
     ${lib.getExe' pkgs.busybox "sysctl"} -w net.vrf.strict_mode=1
+    # ${lib.getExe' pkgs.busybox "sysctl"} -w net.ipv4.conf.A.rp_filter=0
+    # ${lib.getExe' pkgs.busybox "sysctl"} -w net.ipv4.conf.B.rp_filter=0
   '';
+  /*
+    networking = {
+      iproute2 = {
+        enable = true;
+        rttablesExtraConfig = ''
+          101 A
+          102 B
+        '';
+      };
+      localCommands = ''
+        # https://github.com/FRRouting/frr/issues/15909
+        ip -4 rule del pref 0
+        ip -6 rule del pref 0
+      '';
+      ifstate = {
+        enable = true;
+        settings = {
+          interfaces = {
+            A = {
+              link = {
+                state = "up";
+                kind = "vrf";
+                vrf_table = 101;
+              };
+              sysctl.ipv4.rp_filter = 0;
+            };
+            B = {
+              link = {
+                state = "up";
+                kind = "vrf";
+                vrf_table = 102;
+              };
+              sysctl.ipv4.rp_filter = 0;
+            };
+            eth1 = {
+              link = {
+                state = "up";
+                kind = "physical";
+              };
+              sysctl.ipv6.seg6_enabled = 1;
+            };
+            eth2 = {
+              addresses = [
+                "192.0.2.130/30"
+                "2001:db8:10:128::2/64"
+              ];
+              link = {
+                state = "up";
+                kind = "physical";
+                master = "A";
+              };
+            };
+            eth3.link = {
+              state = "up";
+              kind = "physical";
+              master = "B";
+            };
+            eth4 = {
+              link = {
+                state = "up";
+                kind = "physical";
+              };
+              sysctl.ipv6.seg6_enabled = 1;
+            };
+            loopback = {
+              addresses = [ "2001:db8:1:ffff::1/128" ];
+              link = {
+                state = "up";
+                kind = "dummy";
+              };
+            };
+          };
+          sysctl.all = {
+            ipv4.forwarding = 1;
+            ipv6.forwarding = 1;
+          };
+          routing.rules = [
+            {
+              priority = 500;
+              table = "main";
+              from = "2001:db8:1:ffff::1";
+              to = "2001:db8:2::/48";
+            }
+            {
+              priority = 500;
+              table = "main";
+              from = "2001:db8:1:ffff::1";
+              to = "2001:db8:3::/48";
+            }
+            {
+              priority = 32765;
+              table = "local";
+            }
+            {
+              priority = 32765;
+              table = "local";
+              family = "inet6";
+            }
+          ];
+        };
+      };
+    };
+    boot.kernel.sysctl."net.vrf.strict_mode" = 1; # not working
+    systemd.services.frr.preStart = ''
+      ${lib.getExe' pkgs.busybox "sysctl"} -w net.vrf.strict_mode=1
+      ${lib.getExe' pkgs.busybox "sysctl"} -w net.ipv4.conf.A.rp_filter=0
+      ${lib.getExe' pkgs.busybox "sysctl"} -w net.ipv4.conf.B.rp_filter=0
+    '';
+  */
   services.frr = {
     bgpd.enable = true;
     isisd.enable = true;
@@ -153,7 +265,8 @@
           neighbor 192.0.2.129 activate
           neighbor 192.0.2.129 soft-reconfiguration inbound
           rd vpn export 10.0.0.1:101
-          rt vpn both 65000:101
+          rt vpn export 65000:101
+          rt vpn import 65000:101 65000:130
           export vpn
           import vpn
         exit-address-family
@@ -162,7 +275,8 @@
           neighbor 2001:db8:10:128::1 activate
           neighbor 2001:db8:10:128::1 soft-reconfiguration inbound
           rd vpn export 10.0.0.1:101
-          rt vpn both 65000:101
+          rt vpn export 65000:101
+          rt vpn import 65000:101 65000:130
           export vpn
           import vpn
         exit-address-family
