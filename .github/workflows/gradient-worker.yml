@@ -1,0 +1,56 @@
+name: Gradient worker
+run-name: Gradient worker for evaluation ${{ inputs.evaluation_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      evaluation_id:
+        description: Gradient evaluation that started this run
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: none
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
+        with:
+          extra_nix_config: |
+            extra-substituters = https://public.gradient.ci/cache/main
+            extra-trusted-public-keys = public.gradient.ci-main:qmxRE+saUvhNa3jqaCMWje+feVU77TjABchZrPGf7A8=
+      - name: Run Gradient worker
+        env:
+          EVALUATION_ID: ${{ inputs.evaluation_id }}
+        run: |
+          set -euo pipefail
+          oidc=$(curl -sS --fail-with-body --retry 5 --retry-all-errors \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fpublic.gradient.ci" | jq -r .value)
+          echo "::add-mask::$oidc"
+          swap=$(jq -n --arg oidc_token "$oidc" --arg evaluation_id "$EVALUATION_ID" \
+              '{oidc_token: $oidc_token, evaluation_id: $evaluation_id}' \
+            | curl -sS --fail-with-body --retry 5 --retry-all-errors \
+              -X POST -H 'Content-Type: application/json' --data-binary @- \
+              "https://public.gradient.ci/api/v1/github-actions-workers/swap")
+          token=$(jq -r .message.token <<<"$swap")
+          echo "::add-mask::$token"
+          server_url=$(jq -r .message.server_url <<<"$swap")
+          project=$(jq -r .message.project <<<"$swap")
+          worker_id=$(jq -r .message.worker_id <<<"$swap")
+          worker_flake=$(jq -r .message.worker_flake <<<"$swap")
+          umask 077
+          printf '%s:%s\n' "$project" "$token" > "$RUNNER_TEMP/peers"
+          unset swap token oidc
+          nix shell "$worker_flake" -c gradient-worker \
+            --server-url "$server_url" \
+            --id "$worker_id" \
+            --peers-file "$RUNNER_TEMP/peers" \
+            --base-dir "$RUNNER_TEMP/gradient-worker" \
+            --gcroots-dir "" \
+            --idle-timeout 600 \
+            --max-lifetime 21000
