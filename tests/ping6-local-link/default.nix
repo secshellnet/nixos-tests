@@ -13,9 +13,9 @@
     for m in [machine1, machine2]:
       m.wait_for_unit("network.target")
 
-    addresses = [m.succeed("""
+    addresses = [m.wait_until_succeeds("""
       ip -j -6 a sh eth1 | \
-        ${lib.getExe pkgs.jq} -r '.[] | .addr_info | .[] | select((.family == "inet6") and .scope == "link") | .local' | \
+        ${lib.getExe pkgs.jq} -er '.[] | .addr_info | .[] | select((.family == "inet6") and .scope == "link") | .local' | \
         tr -d '\n'
     """) for m in [machine1, machine2]]
 
