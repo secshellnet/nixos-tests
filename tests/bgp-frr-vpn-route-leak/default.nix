@@ -73,7 +73,7 @@
             ! own resources
             ip route 198.51.100.0/24 reject
             ipv6 route 2001:db8:100::/48 reject
-          end-vrf
+          exit-vrf
 
           router bgp 64496 vrf internal
             bgp router-id 192.0.2.1
@@ -105,7 +105,7 @@
             ! fake default routes to leak into vpn
             ip route 0.0.0.0/0 reject
             ipv6 route ::/0 reject
-          end-vrf
+          exit-vrf
 
           router bgp 64496 vrf public
             no bgp ebgp-requires-policy
@@ -141,7 +141,7 @@
           exit
 
           vrf management
-          end-vrf
+          exit-vrf
 
           router bgp 64496 vrf management
             bgp router-id 198.51.100.100
