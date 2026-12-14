@@ -10,13 +10,18 @@
         vlan = 30;
         assignIP = false;
       };
+      eth3 = {
+        vlan = 31;
+        assignIP = false;
+      };
     };
   };
   networking = {
     iproute2 = {
       enable = true;
       rttablesExtraConfig = ''
-        100 Customer
+        100 A
+        101 B
       '';
     };
     localCommands = ''
@@ -29,11 +34,19 @@
       settings = {
         parameters.ignore.ifname = [ "eth0" ];
         interfaces = {
-          Customer = {
+          A = {
             link = {
               state = "up";
               kind = "vrf";
               vrf_table = 100;
+            };
+            sysctl.ipv4.rp_filter = 0; # not working
+          };
+          B = {
+            link = {
+              state = "up";
+              kind = "vrf";
+              vrf_table = 101;
             };
             sysctl.ipv4.rp_filter = 0; # not working
           };
@@ -47,7 +60,12 @@
           eth2.link = {
             state = "up";
             kind = "physical";
-            master = "Customer";
+            master = "A";
+          };
+          eth3.link = {
+            state = "up";
+            kind = "physical";
+            master = "B";
           };
           loopback = {
             addresses = [ "2001:db8:2:ffff::1/128" ];
@@ -82,7 +100,8 @@
     };
   };
   boot.kernel.sysctl = {
-    "net.ipv4.conf.Customer.rp_filter" = 0;
+    "net.ipv4.conf.A.rp_filter" = 0;
+    "net.ipv4.conf.B.rp_filter" = 0;
     "net.vrf.strict_mode" = 1; # not working
   };
   systemd.services.frr.preStart = ''
@@ -94,7 +113,10 @@
     config = ''
       ipv6 route 2001:db8:2::/48 blackhole
 
-      vrf Customer
+      vrf A
+      exit-vrf
+
+      vrf B
       exit-vrf
 
       interface eth1
@@ -135,13 +157,13 @@
         exit-address-family
       exit
 
-      router bgp 65000 vrf Customer
+      router bgp 65000 vrf A
         bgp router-id 192.0.2.2
         no bgp ebgp-requires-policy
         no bgp reject-as-sets
         no bgp default ipv4-unicast
         no bgp network import-check
-        neighbor eth2 interface remote-as 65002
+        neighbor eth2 interface remote-as 65001
         no neighbor eth2 enforce-first-as
         no neighbor eth2 capability link-local
         sid vpn per-vrf export 100
@@ -160,6 +182,36 @@
           neighbor eth2 soft-reconfiguration inbound
           rd vpn export 192.0.2.2:100
           rt vpn both 65000:100
+          export vpn
+          import vpn
+        exit-address-family
+      exit
+
+      router bgp 65000 vrf B
+        bgp router-id 192.0.2.2
+        no bgp ebgp-requires-policy
+        no bgp reject-as-sets
+        no bgp default ipv4-unicast
+        no bgp network import-check
+        neighbor eth3 interface remote-as 65002
+        no neighbor eth3 enforce-first-as
+        no neighbor eth3 capability link-local
+        sid vpn per-vrf export 101
+
+        address-family ipv4 unicast
+          neighbor eth3 activate
+          neighbor eth3 soft-reconfiguration inbound
+          rd vpn export 192.0.2.2:101
+          rt vpn both 65000:101
+          export vpn
+          import vpn
+        exit-address-family
+
+        address-family ipv6 unicast
+          neighbor eth3 activate
+          neighbor eth3 soft-reconfiguration inbound
+          rd vpn export 192.0.2.2:101
+          rt vpn both 65000:101
           export vpn
           import vpn
         exit-address-family

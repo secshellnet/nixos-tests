@@ -48,12 +48,16 @@
           network 10.0.0.1/32
           neighbor eth1 activate
           neighbor eth1 soft-reconfiguration inbound
+          ! allow own asn to appear in as path
+          neighbor eth1 allowas-in 1
         exit-address-family
 
         address-family ipv6 unicast
           network 2001:db8:10::/48
           neighbor eth1 activate
           neighbor eth1 soft-reconfiguration inbound
+          ! allow own asn to appear in as path
+          neighbor eth1 allowas-in 1
         exit-address-family
       exit
     '';
