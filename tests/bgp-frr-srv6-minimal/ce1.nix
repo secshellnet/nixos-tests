@@ -1,0 +1,51 @@
+{
+  virtualisation.interfaces.eth1 = {
+    vlan = 10;
+    assignIP = false;
+  };
+  networking = {
+    ifstate = {
+      enable = true;
+      settings = {
+        parameters.ignore.ifname = [ "eth0" ];
+        interfaces = {
+          eth1.link = {
+            state = "up";
+            kind = "physical";
+          };
+          loopback = {
+            addresses = [ "2001:db8:10::100/128" ];
+            link = {
+              state = "up";
+              kind = "dummy";
+            };
+          };
+        };
+        sysctl.all = {
+          ipv4.forwarding = 1;
+          ipv6.forwarding = 1;
+        };
+      };
+    };
+  };
+  services.frr = {
+    bgpd.enable = true;
+    config = ''
+      ipv6 route 2001:db8:10::/48 reject
+
+      router bgp 65001
+        bgp router-id 10.0.0.1
+        no bgp ebgp-requires-policy
+        no bgp default ipv4-unicast
+        neighbor eth1 interface remote-as 65000
+        neighbor eth1 capability link-local
+
+        address-family ipv6 unicast
+          network 2001:db8:10::/48
+          neighbor eth1 activate
+          neighbor eth1 soft-reconfiguration inbound
+        exit-address-family
+      exit
+    '';
+  };
+}
