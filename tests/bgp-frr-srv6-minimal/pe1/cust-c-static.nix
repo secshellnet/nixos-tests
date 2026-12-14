@@ -36,7 +36,6 @@
     router bgp 65000 vrf C
       bgp router-id 192.0.2.1
       no bgp default ipv4-unicast
-      no bgp network import-check
       sid vpn per-vrf export 102
 
       address-family ipv4 unicast
