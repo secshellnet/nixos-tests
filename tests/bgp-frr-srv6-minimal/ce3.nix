@@ -9,9 +9,12 @@
       settings = {
         parameters.ignore.ifname = [ "eth0" ];
         interfaces = {
-          eth1.link = {
-            state = "up";
-            kind = "physical";
+          eth1 = {
+            addresses = [ "10.0.10.1/31" ];
+            link = {
+              state = "up";
+              kind = "physical";
+            };
           };
           loopback = {
             addresses = [
@@ -30,36 +33,36 @@
         };
       };
     };
+    firewall.extraCommands = ''
+      iptables -I INPUT -p 89 -j ACCEPT
+      ip6tables -I INPUT -p 89 -j ACCEPT
+
+      ip6tables -A INPUT -p icmpv6 --icmpv6-type 130 -j ACCEPT # MLD Query
+      ip6tables -A INPUT -p icmpv6 --icmpv6-type 131 -j ACCEPT # MLD Report
+      ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
+    '';
   };
   services.frr = {
-    bgpd.enable = true;
+    ospfd.enable = true;
+    ospf6d.enable = true;
     config = ''
-      ip route 10.0.0.3/32 reject
       ipv6 route 2001:db8:30::/48 reject
 
-      router bgp 65002
-        bgp router-id 10.0.0.3
-        no bgp ebgp-requires-policy
-        no bgp default ipv4-unicast
-        neighbor eth1 interface remote-as 65000
-        neighbor eth1 capability link-local
-
-        address-family ipv4 unicast
-          network 10.0.0.3/32
-          neighbor eth1 activate
-          neighbor eth1 soft-reconfiguration inbound
-          ! allow own asn to appear in as path
-          neighbor eth1 allowas-in 1
-        exit-address-family
-
-        address-family ipv6 unicast
-          network 2001:db8:30::/48
-          neighbor eth1 activate
-          neighbor eth1 soft-reconfiguration inbound
-          ! allow own asn to appear in as path
-          neighbor eth1 allowas-in 1
-        exit-address-family
+      interface loopback
+        ip ospf area 0
       exit
+
+      interface eth1
+        ip ospf area 0
+        ipv6 ospf6 area 0
+      exit
+
+      router ospf
+        ospf router-id 10.0.0.3
+
+      router ospf6
+        ospf6 router-id 10.0.0.3
+        redistribute static
     '';
   };
 }
