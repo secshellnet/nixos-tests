@@ -8,16 +8,20 @@ The topology consists of two provider routers and two customer. The provider net
 flowchart LR
   CE1["CE1 (A)"] --10--- PE1
   CE3["CE3 (B)"] --11--- PE1
+  CE5["CE5 (C)"] --12--- PE1
   PE1 --20--- PE2
   PE2 --30--- CE2["CE2 (A)"]
   PE2 --31--- CE4["CE4 (B)"]
+  PE2 --32--- CE6["CE6 (C)"]
 ```
 
 | System  |  ASN  | IPv6 Network / (lo Addresses) | Routing Daemon   |
 |---------|-------|-------------------------------|------------------|
 | CE1 (A) | 65001 | 2001:db8:10::/48 (lo: ::100)  | FRR (bgpd)       |
-| CE2 (B) | 65002 | 2001:db8:20::/48 (lo: ::100)  | FRR (bgpd)       |
+| CE3 (B) | 65002 | 2001:db8:30::/48 (lo: ::100)  | FRR (bgpd)       |
+| CE5 (C) |       | 2001:db8:50::/48 (lo: ::100)  |                  |
 | PE1     | 65000 | 2001:db8:1::/48 (lo: :ffff::1)| FRR (isisd,bgpd) |
 | PE2     | 65000 | 2001:db8:2::/48 (lo: :ffff::1)| FRR (isisd,bgpd) |
-| CE3 (A) | 65001 | 2001:db8:30::/48 (lo: ::100)  | FRR (bgpd)       |
+| CE2 (A) | 65001 | 2001:db8:20::/48 (lo: ::100)  | FRR (bgpd)       |
 | CE4 (B) | 65002 | 2001:db8:40::/48 (lo: ::100)  | FRR (bgpd)       |
+| CE6 (C) |       | 2001:db8:60::/48 (lo: ::100)  |                  |

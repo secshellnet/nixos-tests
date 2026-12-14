@@ -14,6 +14,10 @@
         vlan = 31;
         assignIP = false;
       };
+      eth4 = {
+        vlan = 32;
+        assignIP = false;
+      };
     };
   };
   networking = {
@@ -22,6 +26,7 @@
       rttablesExtraConfig = ''
         100 A
         101 B
+        102 C
       '';
     };
     localCommands = ''
@@ -50,6 +55,14 @@
             };
             sysctl.ipv4.rp_filter = 0; # not working
           };
+          C = {
+            link = {
+              state = "up";
+              kind = "vrf";
+              vrf_table = 102;
+            };
+            sysctl.ipv4.rp_filter = 0; # not working
+          };
           eth1 = {
             link = {
               state = "up";
@@ -66,6 +79,14 @@
             state = "up";
             kind = "physical";
             master = "B";
+          };
+          eth4 = {
+            addresses = [ "fe80::1/64" ];
+            link = {
+              state = "up";
+              kind = "physical";
+              master = "C";
+            };
           };
           loopback = {
             addresses = [ "2001:db8:2:ffff::1/128" ];
@@ -102,6 +123,7 @@
   boot.kernel.sysctl = {
     "net.ipv4.conf.A.rp_filter" = 0;
     "net.ipv4.conf.B.rp_filter" = 0;
+    "net.ipv4.conf.C.rp_filter" = 0;
     "net.vrf.strict_mode" = 1; # not working
   };
   systemd.services.frr.preStart = ''
@@ -117,6 +139,11 @@
       exit-vrf
 
       vrf B
+      exit-vrf
+
+      vrf C
+        ip route 10.0.0.6/32 fe80::2 eth4
+        ipv6 route 2001:db8:60::/48 fe80::2 eth4
       exit-vrf
 
       interface eth1
@@ -212,6 +239,29 @@
           neighbor eth3 soft-reconfiguration inbound
           rd vpn export 192.0.2.2:101
           rt vpn both 65000:101
+          export vpn
+          import vpn
+        exit-address-family
+      exit
+
+      router bgp 65000 vrf C
+        bgp router-id 192.0.2.2
+        no bgp default ipv4-unicast
+        no bgp network import-check
+        sid vpn per-vrf export 102
+
+        address-family ipv4 unicast
+          network 10.0.0.6/32
+          rd vpn export 192.0.2.2:102
+          rt vpn both 65000:102
+          export vpn
+          import vpn
+        exit-address-family
+
+        address-family ipv6 unicast
+          network 2001:db8:60::/48
+          rd vpn export 192.0.2.2:102
+          rt vpn both 65000:102
           export vpn
           import vpn
         exit-address-family
