@@ -18,10 +18,12 @@
   nodes = {
     ce1 = import ./ce1.nix;
     ce3 = import ./ce3.nix;
+    ce5 = import ./ce5.nix;
     pe1 = import ./pe1.nix;
     pe2 = import ./pe2.nix;
     ce2 = import ./ce2.nix;
     ce4 = import ./ce4.nix;
+    ce6 = import ./ce6.nix;
   };
 
   interactive.nodes = lib.listToAttrs (
@@ -46,8 +48,10 @@
     ''
       start_all()
 
-      for m in [ce1, ce2, pe1, pe2, ce2, ce4]:
+      for m in [ce1, ce3, ce5, pe1, pe2, ce2, ce4, ce6]:
         m.wait_for_unit("network.target")
+
+      for m in [ce1, ce3, pe1, pe2, ce2, ce4]:
         m.wait_for_unit("frr.service")
 
 
@@ -85,8 +89,10 @@
       with subtest("Ensure rp_filter is disabled on vrf interfaces (required for ipv4 forwarding)"):
         assert "= 0" in pe1.succeed("sysctl net.ipv4.conf.A.rp_filter")
         assert "= 0" in pe1.succeed("sysctl net.ipv4.conf.B.rp_filter")
+        assert "= 0" in pe1.succeed("sysctl net.ipv4.conf.C.rp_filter")
         assert "= 0" in pe2.succeed("sysctl net.ipv4.conf.A.rp_filter")
         assert "= 0" in pe2.succeed("sysctl net.ipv4.conf.B.rp_filter")
+        assert "= 0" in pe2.succeed("sysctl net.ipv4.conf.C.rp_filter")
 
       with subtest("Validate SRv6 SID exist"):
         pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:64::/128.*seg6local uDT46 table 100'")
@@ -94,17 +100,25 @@
 
 
       with subtest("Validate routes are in the global VPN table"):
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.1/32\\s*fe80::5054:ff:fe12:a01@6<'")
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:10::/48\\s*fe80::5054:ff:fe12:a01@6<'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.1/32\\s*fe80::5054:ff:fe12:a01@7<'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:10::/48\\s*fe80::5054:ff:fe12:a01@7<'")
 
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.3/32\\s*fe80::5054:ff:fe12:b03@7<'")
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:30::/48\\s*fe80::5054:ff:fe12:b03@7<'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.3/32\\s*fe80::5054:ff:fe12:b03@8<'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:30::/48\\s*fe80::5054:ff:fe12:b03@8<'")
 
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.2/32\\s*fe80::5054:ff:fe12:1e02@6<'")
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:20::/48\\s*fe80::5054:ff:fe12:1e02@6<'")
+        # static announcement for customer C
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.5/32\\s*0.0.0.0@9<'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:50::/48\\s*::@9<'")
 
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.4/32\\s*fe80::5054:ff:fe12:1f04@7<'")
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:40::/48\\s*fe80::5054:ff:fe12:1f04@7<'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.2/32\\s*fe80::5054:ff:fe12:1e02@7<'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:20::/48\\s*fe80::5054:ff:fe12:1e02@7<'")
+
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.4/32\\s*fe80::5054:ff:fe12:1f04@8<'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:40::/48\\s*fe80::5054:ff:fe12:1f04@8<'")
+
+        # static announcement for customer C
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.6/32\\s*0.0.0.0@9<'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:60::/48\\s*::@9<'")
 
 
       with subtest("Validate IPv6 routes are received from the CE and are imported into the VRF from other PEs"):
@@ -136,10 +150,10 @@
 
 
       with subtest("Verify iBGP sessions are established"):
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:2:ffff::1.*2\\s*2\\s*PE2'")
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:2:ffff::1.*2\\s*2\\s*PE2'")
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:1:ffff::1.*2\\s*2\\s*PE1'")
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:1:ffff::1.*2\\s*2\\s*PE1'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:2:ffff::1.*3\\s*3\\s*PE2'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:2:ffff::1.*3\\s*3\\s*PE2'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:1:ffff::1.*3\\s*3\\s*PE1'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:1:ffff::1.*3\\s*3\\s*PE1'")
 
 
       with subtest("Customer A end to end test"):
@@ -166,5 +180,12 @@
         ce2.fail("ping -c 1 2001:db8:30::100")
         ce2.fail("ping -c 1 10.0.0.4")
         ce2.fail("ping -c 1 2001:db8:40::100")
+
+
+      with subtest("Customer C end to end test"):
+        ce5.succeed("ping -c 1 10.0.0.6")
+        ce5.succeed("ping -c 1 2001:db8:60::100")
+        ce6.succeed("ping -c 1 10.0.0.5")
+        ce6.succeed("ping -c 1 2001:db8:50::100")
     '';
 }
