@@ -29,10 +29,13 @@
       settings = {
         parameters.ignore.ifname = [ "eth0" ];
         interfaces = {
-          Customer.link = {
-            state = "up";
-            kind = "vrf";
-            vrf_table = 100;
+          Customer = {
+            link = {
+              state = "up";
+              kind = "vrf";
+              vrf_table = 100;
+            };
+            sysctl.ipv4.rp_filter = 0; # not working
           };
           eth1 = {
             link = {
@@ -78,7 +81,10 @@
       };
     };
   };
-  boot.kernel.sysctl."net.vrf.strict_mode" = 1; # not working
+  boot.kernel.sysctl = {
+    "net.ipv4.conf.Customer.rp_filter" = 0;
+    "net.vrf.strict_mode" = 1; # not working
+  };
   systemd.services.frr.preStart = ''
     ${lib.getExe' pkgs.busybox "sysctl"} -w net.vrf.strict_mode=1
   '';
@@ -118,6 +124,11 @@
           locator L3VPN
         exit
 
+        address-family ipv4 vpn
+          neighbor PE activate
+          neighbor PE next-hop-self
+        exit-address-family
+
         address-family ipv6 vpn
           neighbor PE activate
           neighbor PE next-hop-self
@@ -134,6 +145,15 @@
         no neighbor eth2 enforce-first-as
         no neighbor eth2 capability link-local
         sid vpn per-vrf export 100
+
+        address-family ipv4 unicast
+          neighbor eth2 activate
+          neighbor eth2 soft-reconfiguration inbound
+          rd vpn export 192.0.2.2:100
+          rt vpn both 65000:100
+          export vpn
+          import vpn
+        exit-address-family
 
         address-family ipv6 unicast
           neighbor eth2 activate
