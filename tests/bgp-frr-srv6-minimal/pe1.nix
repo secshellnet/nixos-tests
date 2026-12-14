@@ -75,10 +75,13 @@
             kind = "physical";
             master = "A";
           };
-          eth3.link = {
-            state = "up";
-            kind = "physical";
-            master = "B";
+          eth3 = {
+            addresses = [ "10.0.10.0/31" ];
+            link = {
+              state = "up";
+              kind = "physical";
+              master = "B";
+            };
           };
           eth4 = {
             addresses = [ "fe80::1/64" ];
@@ -131,6 +134,8 @@
   '';
   services.frr = {
     bgpd.enable = true;
+    ospfd.enable = true;
+    ospf6d.enable = true;
     isisd.enable = true;
     config = ''
       ipv6 route 2001:db8:1::/48 blackhole
@@ -152,6 +157,11 @@
 
       interface loopback
         ipv6 router isis provider
+      exit
+
+      interface eth3
+        ip ospf area 0
+        ipv6 ospf6 area 0
       exit
 
       router bgp 65000
@@ -214,20 +224,24 @@
         exit-address-family
       exit
 
+      router ospf vrf B
+        ospf router-id 192.0.2.1
+        redistribute bgp
+
+      router ospf6 vrf B
+        ospf6 router-id 192.0.2.1
+        redistribute bgp
+
       router bgp 65000 vrf B
         bgp router-id 192.0.2.1
-        no bgp ebgp-requires-policy
-        no bgp reject-as-sets
         no bgp default ipv4-unicast
         no bgp network import-check
-        neighbor eth3 interface remote-as 65002
-        no neighbor eth3 enforce-first-as
-        no neighbor eth3 capability link-local
         sid vpn per-vrf export 101
 
         address-family ipv4 unicast
-          neighbor eth3 activate
-          neighbor eth3 soft-reconfiguration inbound
+          redistribute ospf
+          ! redistribute transport network to ce
+          redistribute connected
           rd vpn export 192.0.2.1:101
           rt vpn both 65000:101
           export vpn
@@ -235,8 +249,7 @@
         exit-address-family
 
         address-family ipv6 unicast
-          neighbor eth3 activate
-          neighbor eth3 soft-reconfiguration inbound
+          redistribute ospf6
           rd vpn export 192.0.2.1:101
           rt vpn both 65000:101
           export vpn
