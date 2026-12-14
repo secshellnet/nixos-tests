@@ -44,6 +44,7 @@
 
       interface eth3
         ip ospf area 0
+        ip ospf network point-to-point
         ipv6 ospf6 area 0
       exit
 
