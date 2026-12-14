@@ -22,6 +22,6 @@ flowchart LR
 | CE5 (C) | static      |       | 2001:db8:50::/48 (lo: ::100)  |                  |
 | PE1     | ISIS/MP-BGP | 65000 | 2001:db8:1::/48 (lo: :ffff::1)| FRR (isisd,bgpd) |
 | PE2     | ISIS/MP-BGP | 65000 | 2001:db8:2::/48 (lo: :ffff::1)| FRR (isisd,bgpd) |
-| CE2 (A) | BGP         | 65001 | 2001:db8:20::/48 (lo: ::100)  | FRR (bgpd)       |
+| CE2 (A) | BGP         | 65001 | 2001:db8:20::/48 (lo: ::100)  | BIRD3            |
 | CE4 (B) | OSPF        |       | 2001:db8:40::/48 (lo: ::100)  | FRR (bgpd)       |
 | CE6 (C) | static      |       | 2001:db8:60::/48 (lo: ::100)  |                  |

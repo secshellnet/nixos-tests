@@ -6,7 +6,7 @@
 | bgp-extended-nexthop                      | FRR, BIRD3                 |
 | bgp-frr-unnumbered                        | FRR                        | <!-- Add BIRD when unnumbered peerings are supported -->
 | bgp-frr-vpn-route-leak                    | FRR                        |
-| bgp-frr-srv6-minimal                      | ifstate, FRR               |
+| bgp-frr-srv6-minimal                      | ifstate, FRR, BIRD3        |
 | bgp-md5                                   | FRR, BIRD3                 |
 | bgp-prefsource                            | FRR, BIRD3                 |
 | bgp-simple                                | FRR, BIRD3, GoBGP          |

@@ -16,10 +16,13 @@
         };
         sysctl.ipv4.rp_filter = 0; # not working
       };
-      eth2.link = {
-        state = "up";
-        kind = "physical";
-        master = "A";
+      eth2 = {
+        addresses = [ "fe80::1" ];
+        link = {
+          state = "up";
+          kind = "physical";
+          master = "A";
+        };
       };
     };
   };
@@ -34,14 +37,14 @@
       no bgp reject-as-sets
       no bgp default ipv4-unicast
       no bgp network import-check
-      neighbor eth2 interface remote-as 65001
-      no neighbor eth2 enforce-first-as
-      no neighbor eth2 capability link-local
+      neighbor fe80::2 remote-as 65001
+      neighbor fe80::2 capability extended-nexthop
+      neighbor fe80::2 interface eth2
       sid vpn per-vrf export 100
 
       address-family ipv4 unicast
-        neighbor eth2 activate
-        neighbor eth2 soft-reconfiguration inbound
+        neighbor fe80::2 activate
+        neighbor fe80::2 soft-reconfiguration inbound
         rd vpn export 192.0.2.2:100
         rt vpn both 65000:100
         export vpn
@@ -49,8 +52,8 @@
       exit-address-family
 
       address-family ipv6 unicast
-        neighbor eth2 activate
-        neighbor eth2 soft-reconfiguration inbound
+        neighbor fe80::2 activate
+        neighbor fe80::2 soft-reconfiguration inbound
         rd vpn export 192.0.2.2:100
         rt vpn both 65000:100
         export vpn
