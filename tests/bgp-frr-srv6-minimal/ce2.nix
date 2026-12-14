@@ -14,7 +14,10 @@
             kind = "physical";
           };
           loopback = {
-            addresses = [ "2001:db8:20::100/128" ];
+            addresses = [
+              "10.0.0.2/32"
+              "2001:db8:20::100/128"
+            ];
             link = {
               state = "up";
               kind = "dummy";
@@ -31,6 +34,7 @@
   services.frr = {
     bgpd.enable = true;
     config = ''
+      ip route 10.0.0.2/32 reject
       ipv6 route 2001:db8:20::/48 reject
 
       router bgp 65002
@@ -39,6 +43,12 @@
         no bgp default ipv4-unicast
         neighbor eth1 interface remote-as 65000
         neighbor eth1 capability link-local
+
+        address-family ipv4 unicast
+          network 10.0.0.2/32
+          neighbor eth1 activate
+          neighbor eth1 soft-reconfiguration inbound
+        exit-address-family
 
         address-family ipv6 unicast
           network 2001:db8:20::/48
