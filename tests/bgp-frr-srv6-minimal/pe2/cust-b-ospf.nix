@@ -44,6 +44,7 @@
 
       interface eth3
         ip ospf area 0
+        ip ospf network point-to-point
         ipv6 ospf6 area 0
       exit
 
@@ -58,7 +59,6 @@
       router bgp 65000 vrf B
         bgp router-id 192.0.2.2
         no bgp default ipv4-unicast
-        no bgp network import-check
         sid vpn per-vrf export 101
 
         address-family ipv4 unicast

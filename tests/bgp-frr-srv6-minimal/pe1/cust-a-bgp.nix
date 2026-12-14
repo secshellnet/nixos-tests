@@ -31,12 +31,8 @@
     router bgp 65000 vrf A
       bgp router-id 192.0.2.1
       no bgp ebgp-requires-policy
-      no bgp reject-as-sets
       no bgp default ipv4-unicast
-      no bgp network import-check
       neighbor eth1 interface remote-as 65001
-      no neighbor eth1 enforce-first-as
-      no neighbor eth1 capability link-local
       sid vpn per-vrf export 100
 
       address-family ipv4 unicast

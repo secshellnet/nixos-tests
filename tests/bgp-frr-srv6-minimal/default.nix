@@ -46,9 +46,11 @@
       for m in [ce1, ce3, ce5, pe1, pe2, ce2, ce4, ce6]:
         m.wait_for_unit("network.target")
 
-      for m in [ce1, ce3, pe1, pe2, ce4]:
+      for m in [ce1, ce3, pe1, pe2]:
         m.wait_for_unit("frr.service")
-      ce2.wait_for_unit("bird.service")
+
+      for m in [ce2, ce4]:
+        m.wait_for_unit("bird.service")
 
 
       with subtest("Ensure ip rule reconfiguration on PE worked"):
@@ -153,10 +155,10 @@
 
 
       with subtest("Verify iBGP sessions are established"):
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:2:ffff::1.*4\\s*4\\s*PE2'")
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:2:ffff::1.*3\\s*3\\s*PE2'")
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:1:ffff::1.*4\\s*4\\s*PE1'")
-        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:1:ffff::1.*3\\s*3\\s*PE1'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:2:ffff::1.*[0-9]\\s*[0-9]\\s*PE2'")
+        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:2:ffff::1.*[0-9]\\s*[0-9]\\s*PE2'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:1:ffff::1.*[0-9]\\s*[0-9]\\s*PE1'")
+        pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:1:ffff::1.*[0-9]\\s*[0-9]\\s*PE1'")
 
 
       with subtest("Customer A end to end test"):

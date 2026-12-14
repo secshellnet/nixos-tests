@@ -34,9 +34,8 @@
     router bgp 65000 vrf A
       bgp router-id 192.0.2.2
       no bgp ebgp-requires-policy
-      no bgp reject-as-sets
       no bgp default ipv4-unicast
-      no bgp network import-check
+
       neighbor fe80::2 remote-as 65001
       neighbor fe80::2 capability extended-nexthop
       neighbor fe80::2 interface eth2

@@ -42,27 +42,60 @@
       ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
     '';
   };
-  services.frr = {
-    ospfd.enable = true;
-    ospf6d.enable = true;
+  services.bird = {
+    enable = true;
     config = ''
-      ipv6 route 2001:db8:40::/48 reject
+      log syslog all;
+      router id 10.0.0.4;
 
-      interface loopback
-        ip ospf area 0
-      exit
+      protocol device {
+        scan time 10;
+      }
 
-      interface eth1
-        ip ospf area 0
-        ipv6 ospf6 area 0
-      exit
+      protocol kernel kernel4 {
+        ipv4 {
+          import none;
+          export all;
+        };
+      }
+      protocol kernel kernel6 {
+        ipv6 {
+          import none;
+          export all;
+        };
+      }
 
-      router ospf
-        ospf router-id 10.0.0.4
+      protocol static static4 {
+        ipv4;
+      }
+      protocol static static6 {
+        ipv6;
+        route 2001:db8:40::/48 blackhole;
+      }
 
-      router ospf6
-        ospf6 router-id 10.0.0.4
-        redistribute static
+      protocol ospf v2 ospf4 {
+        ipv4 {
+          export all;
+        };
+        area 0 {
+          interface "loopback" {
+            stub yes;
+          };
+          interface "eth1" {
+            wait 5;
+          };
+        };
+      }
+      protocol ospf v3 ospf6 {
+        ipv6 {
+          export all;
+        };
+        area 0 {
+          interface "eth1" {
+            wait 5;
+          };
+        };
+      }
     '';
   };
 }

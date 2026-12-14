@@ -5,13 +5,9 @@
     ./cust-b-ospf.nix
     ./cust-c-static.nix
   ];
-  virtualisation = {
-    interfaces = {
-      eth1 = {
-        vlan = 20;
-        assignIP = false;
-      };
-    };
+  virtualisation.interfaces.eth1 = {
+    vlan = 20;
+    assignIP = false;
   };
   networking = {
     iproute2.enable = true;
@@ -92,17 +88,13 @@
       router bgp 65000
         bgp router-id 10.0.0.2
         no bgp ebgp-requires-policy
-        no bgp reject-as-sets
         no bgp default ipv4-unicast
-        no bgp network import-check
         neighbor PE peer-group
         neighbor PE remote-as internal
-        no neighbor PE enforce-first-as
         neighbor PE update-source loopback
         neighbor PE capability extended-nexthop
         neighbor 2001:db8:1:ffff::1 peer-group PE
         neighbor 2001:db8:1:ffff::1 description PE1
-        no neighbor 2001:db8:1:ffff::1 enforce-first-as
 
         segment-routing srv6
           locator L3VPN
