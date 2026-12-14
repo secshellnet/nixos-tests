@@ -2,41 +2,22 @@
 {
   name = "bgp-frr-srv6-minimal";
 
-  defaults = {
-    networking = {
-      useDHCP = false;
-      firewall = {
-        allowedTCPPorts = [ 179 ];
-        extraCommands = ''
-          ip6tables -I INPUT -m pkttype --pkt-type unicast -j ACCEPT
-          ip6tables -I INPUT -m pkttype --pkt-type multicast -j ACCEPT
-
-          iptables -I INPUT -p 89 -j ACCEPT
-
-          iptables -A INPUT -i eth1 -p igmp -j ACCEPT
-          iptables -A INPUT -i eth1 -d 224.0.0.5 -j ACCEPT
-          iptables -A INPUT -i eth1 -d 224.0.0.6 -j ACCEPT
-
-          ip6tables -I INPUT -p 89 -j ACCEPT
-
-          ip6tables -A INPUT -p icmpv6 --icmpv6-type 130 -j ACCEPT # MLD Query
-          ip6tables -A INPUT -p icmpv6 --icmpv6-type 131 -j ACCEPT # MLD Report
-          ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
-          ip6tables -A INPUT -i eth1 -d ff02::5 -j ACCEPT
-          ip6tables -A INPUT -i eth1 -d ff02::6 -j ACCEPT
-        '';
-      };
-    };
-  };
+  defaults.networking.useDHCP = false;
 
   nodes = {
+    pe1 = import ./pe1;
+    pe2 = import ./pe2;
+
+    # bgp
     ce1 = import ./ce1.nix;
-    ce3 = import ./ce3.nix;
-    ce5 = import ./ce5.nix;
-    pe1 = import ./pe1.nix;
-    pe2 = import ./pe2.nix;
     ce2 = import ./ce2.nix;
+
+    # ospf
+    ce3 = import ./ce3.nix;
     ce4 = import ./ce4.nix;
+
+    # static
+    ce5 = import ./ce5.nix;
     ce6 = import ./ce6.nix;
   };
 
@@ -101,12 +82,10 @@
 
 
       with subtest("Ensure rp_filter is disabled on vrf interfaces (required for ipv4 forwarding)"):
-        assert "= 0" in pe1.succeed("sysctl net.ipv4.conf.A.rp_filter")
-        assert "= 0" in pe1.succeed("sysctl net.ipv4.conf.B.rp_filter")
-        assert "= 0" in pe1.succeed("sysctl net.ipv4.conf.C.rp_filter")
-        assert "= 0" in pe2.succeed("sysctl net.ipv4.conf.A.rp_filter")
-        assert "= 0" in pe2.succeed("sysctl net.ipv4.conf.B.rp_filter")
-        assert "= 0" in pe2.succeed("sysctl net.ipv4.conf.C.rp_filter")
+        for m in [pe1, pe2]:
+          assert "= 0" in m.succeed("sysctl net.ipv4.conf.A.rp_filter")
+          assert "= 0" in m.succeed("sysctl net.ipv4.conf.B.rp_filter")
+          assert "= 0" in m.succeed("sysctl net.ipv4.conf.C.rp_filter")
 
       with subtest("Validate SRv6 SID exist"):
         pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:64::/128.*seg6local uDT46 table 100'")

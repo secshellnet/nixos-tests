@@ -33,6 +33,14 @@
         };
       };
     };
+    firewall.extraCommands = ''
+      iptables -I INPUT -p 89 -j ACCEPT
+      ip6tables -I INPUT -p 89 -j ACCEPT
+
+      ip6tables -A INPUT -p icmpv6 --icmpv6-type 130 -j ACCEPT # MLD Query
+      ip6tables -A INPUT -p icmpv6 --icmpv6-type 131 -j ACCEPT # MLD Report
+      ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
+    '';
   };
   services.frr = {
     ospfd.enable = true;

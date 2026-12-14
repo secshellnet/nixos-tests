@@ -30,6 +30,7 @@
         };
       };
     };
+    firewall.allowedTCPPorts = [ 179 ];
   };
   services.frr = {
     bgpd.enable = true;
