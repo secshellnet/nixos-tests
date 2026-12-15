@@ -6,6 +6,7 @@
 
   nodes = {
     pe1 = import ./pe1;
+    pe2 = import ./pe2;
     pe3 = import ./pe3;
 
     # bgp
@@ -32,6 +33,7 @@
       })
       [
         "pe1"
+        "pe2"
         "pe3"
       ]
   );
@@ -45,19 +47,19 @@
 
 
       with subtest("Verify provider routers are operational"):
-        for m in [ pe1, pe3 ]:
+        for m in [ pe1, pe2, pe3 ]:
           m.wait_for_unit("network.target")
           m.wait_for_unit("frr.service")
 
 
       with subtest("Verify IP rule reconfiguration on the PE succeeded"):
-        for m in [ pe1, pe3 ]:
+        for m in [ pe1, pe2, pe3 ]:
           m.fail("ip -4 --json rule | ${jq} -e 'any(.[]; .priority == 0)'")
           m.fail("ip -6 --json rule | ${jq} -e 'any(.[]; .priority == 0)'")
           m.succeed("ip -6 --json rule | ${jq} -e 'map(select(.priority == 500)) | length != 0'")
 
 
-      provider_facing_interfaces = [ (pe1, "eth2"), (pe3, "eth1") ]
+      provider_facing_interfaces = [ (pe1, "eth2"), (pe1, "eth5"), (pe2, "eth1"), (pe2, "eth2"), (pe3, "eth1"), (pe3, "eth5") ]
 
 
       with subtest("Verify seg6 is enabled on interfaces facing the provider network"):
@@ -73,31 +75,47 @@
 
 
       with subtest("Verify IS-IS has installed the expected IPv6 route"):
+        pe1.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:2::/48'")
         pe1.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:3::/48'")
+        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:1::/48'")
+        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:3::/48'")
         pe3.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:1::/48'")
+        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:2::/48'")
 
 
       with subtest("Verify the PEs can ping each other"):
+        pe1.wait_until_succeeds("ping -c 1 2001:db8:2:ffff::1")
         pe1.wait_until_succeeds("ping -c 1 2001:db8:3:ffff::1")
+        pe2.wait_until_succeeds("ping -c 1 2001:db8:1:ffff::1")
+        pe2.wait_until_succeeds("ping -c 1 2001:db8:3:ffff::1")
         pe3.wait_until_succeeds("ping -c 1 2001:db8:1:ffff::1")
+        pe3.wait_until_succeeds("ping -c 1 2001:db8:2:ffff::1")
 
 
       with subtest("Verify reverse-path filtering (rp_filter) is disabled on VRF interfaces for IPv4 forwarding"):
-        for m in [pe1, pe3]:
-          for vrf in ["A", "B", "C"]:
-            assert "= 0" in m.succeed(f"sysctl net.ipv4.conf.{vrf}.rp_filter")
+        for m, vrf in [ (pe1, "A"), (pe1, "B"), (pe2, "C"), (pe3, "A"), (pe3, "B"), (pe3, "C") ]:
+          assert "= 0" in m.succeed(f"sysctl net.ipv4.conf.{vrf}.rp_filter")
 
 
       with subtest("Verify the SRv6 SIDs exist"):
         pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:64::/128.*seg6local uDT46 table 100'")
+        pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:65::/128.*seg6local uDT46 table 101'")
+        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:2:aaa:66::/128.*seg6local uDT46 table 102'")
         pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:64::/128.*seg6local uDT46 table 100'")
+        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:65::/128.*seg6local uDT46 table 101'")
+        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:66::/128.*seg6local uDT46 table 102'")
 
 
       with subtest("Verify iBGP sessions are established"):
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:3:ffff::1.*[0-9]\\s*[0-9]\\s*PE3'")
-        pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:3:ffff::1.*[0-9]\\s*[0-9]\\s*PE3'")
-        pe3.wait_until_succeeds("vtysh -c 'show bgp ipv4 summary' | grep '2001:db8:1:ffff::1.*[0-9]\\s*[0-9]\\s*PE1'")
-        pe3.wait_until_succeeds("vtysh -c 'show bgp ipv6 summary' | grep '2001:db8:1:ffff::1.*[0-9]\\s*[0-9]\\s*PE1'")
+        for afi in [ "ipv4", "ipv6" ]:
+          pe1.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:2:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE2'")
+          pe1.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:3:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE3'")
+
+          pe2.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:1:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE1'")
+          pe2.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:3:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE3'")
+
+          pe3.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:1:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE1'")
+          pe3.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:2:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE2'")
     ''
     + (builtins.readFile ./test-customer-a.py)
     + (builtins.readFile ./test-customer-b.py)

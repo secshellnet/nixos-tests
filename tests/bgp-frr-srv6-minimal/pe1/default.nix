@@ -3,11 +3,16 @@
   imports = [
     ./cust-a-bgp.nix
     ./cust-b-ospf.nix
-    ./cust-c-static.nix
   ];
-  virtualisation.interfaces.eth2 = {
-    vlan = 5;
-    assignIP = false;
+  virtualisation.interfaces = {
+    eth2 = {
+      vlan = 5;
+      assignIP = false;
+    };
+    eth5 = {
+      vlan = 6;
+      assignIP = false;
+    };
   };
   networking = {
     iproute2.enable = true;
@@ -35,6 +40,13 @@
             };
             sysctl.ipv6.seg6_enabled = 1;
           };
+          eth5 = {
+            link = {
+              state = "up";
+              kind = "physical";
+            };
+            sysctl.ipv6.seg6_enabled = 1;
+          };
           loopback = {
             addresses = [ "2001:db8:1:ffff::1/128" ];
             link = {
@@ -48,6 +60,12 @@
           ipv6.forwarding = 1;
         };
         routing.rules = [
+          {
+            priority = 500;
+            table = "main";
+            from = "2001:db8:1:ffff::1";
+            to = "2001:db8:2::/48";
+          }
           {
             priority = 500;
             table = "main";
@@ -83,6 +101,10 @@
         ipv6 router isis provider
       exit
 
+      interface eth5
+        ipv6 router isis provider
+      exit
+
       interface loopback
         ipv6 router isis provider
       exit
@@ -95,6 +117,8 @@
         neighbor PE remote-as internal
         neighbor PE update-source loopback
         neighbor PE capability extended-nexthop
+        neighbor 2001:db8:2:ffff::1 peer-group PE
+        neighbor 2001:db8:2:ffff::1 description PE2
         neighbor 2001:db8:3:ffff::1 peer-group PE
         neighbor 2001:db8:3:ffff::1 description PE3
 
