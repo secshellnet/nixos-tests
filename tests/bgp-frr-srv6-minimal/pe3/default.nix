@@ -36,7 +36,7 @@
             sysctl.ipv6.seg6_enabled = 1;
           };
           loopback = {
-            addresses = [ "2001:db8:2:ffff::1/128" ];
+            addresses = [ "2001:db8:3:ffff::1/128" ];
             link = {
               state = "up";
               kind = "dummy";
@@ -51,7 +51,7 @@
           {
             priority = 500;
             table = "main";
-            from = "2001:db8:2:ffff::1";
+            from = "2001:db8:3:ffff::1";
             to = "2001:db8:1::/48";
           }
           {
@@ -75,7 +75,7 @@
     bgpd.enable = true;
     isisd.enable = true;
     config = ''
-      ipv6 route 2001:db8:2::/48 blackhole
+      ipv6 route 2001:db8:3::/48 blackhole
 
       interface eth1
         ipv6 router isis provider
@@ -86,7 +86,7 @@
       exit
 
       router bgp 65000
-        bgp router-id 192.0.2.2
+        bgp router-id 192.0.2.3
         no bgp ebgp-requires-policy
         no bgp default ipv4-unicast
         neighbor PE peer-group
@@ -113,7 +113,7 @@
 
       router isis provider
         is-type level-2-only
-        net 49.0000.1920.0000.2002.00
+        net 49.0000.1920.0000.2003.00
         redistribute ipv6 static level-2
       exit
 
@@ -121,7 +121,7 @@
         srv6
           locators
             locator L3VPN
-              prefix 2001:db8:2:aaa::/64
+              prefix 2001:db8:3:aaa::/64
               behavior usid
             exit
           exit

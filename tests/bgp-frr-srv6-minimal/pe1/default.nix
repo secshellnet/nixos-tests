@@ -52,7 +52,7 @@
             priority = 500;
             table = "main";
             from = "2001:db8:1:ffff::1";
-            to = "2001:db8:2::/48";
+            to = "2001:db8:3::/48";
           }
           {
             priority = 32765;
@@ -95,8 +95,8 @@
         neighbor PE remote-as internal
         neighbor PE update-source loopback
         neighbor PE capability extended-nexthop
-        neighbor 2001:db8:2:ffff::1 peer-group PE
-        neighbor 2001:db8:2:ffff::1 description PE2
+        neighbor 2001:db8:3:ffff::1 peer-group PE
+        neighbor 2001:db8:3:ffff::1 description PE3
 
         segment-routing srv6
           locator L3VPN

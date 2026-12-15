@@ -9,22 +9,22 @@ with subtest("Verify OSPF adjacencies with customer B CEs are established and ro
   pe1.wait_until_succeeds("vtysh -c 'show ip ospf vrf B neighbor' | grep '10.0.0.3.*eth3'")
   pe1.wait_until_succeeds("vtysh -c 'show ipv6 ospf6 vrf B neighbor' | grep '10.0.0.3.*eth3'")
 
-  pe2.wait_until_succeeds("vtysh -c 'show ip ospf vrf B neighbor' | grep '10.0.0.4.*eth3'")
-  pe2.wait_until_succeeds("vtysh -c 'show ipv6 ospf6 vrf B neighbor' | grep '10.0.0.4.*eth3'")
+  pe3.wait_until_succeeds("vtysh -c 'show ip ospf vrf B neighbor' | grep '10.0.0.4.*eth3'")
+  pe3.wait_until_succeeds("vtysh -c 'show ipv6 ospf6 vrf B neighbor' | grep '10.0.0.4.*eth3'")
 
   pe1.wait_until_succeeds("vtysh -c 'show ip ospf vrf B route' | grep '10.0.0.3'")
   pe1.wait_until_succeeds("vtysh -c 'show ipv6 ospf6 vrf B route' | grep '2001:db8:30::/48'")
 
-  pe2.wait_until_succeeds("vtysh -c 'show ip ospf vrf B route' | grep '10.0.0.4'")
-  pe2.wait_until_succeeds("vtysh -c 'show ipv6 ospf6 vrf B route' | grep '2001:db8:40::/48'")
+  pe3.wait_until_succeeds("vtysh -c 'show ip ospf vrf B route' | grep '10.0.0.4'")
+  pe3.wait_until_succeeds("vtysh -c 'show ipv6 ospf6 vrf B route' | grep '2001:db8:40::/48'")
 
 
 with subtest("Verify the expected routes of customer B are present in the global VPN table"):
   pe1.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.3/32\\s*10.0.10.1@8<'")
   pe1.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:30::/48\\s*fe80::5054:ff:fe12:b03@8<'")
 
-  pe2.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.4/32\\s*10.0.10.3@8<'")
-  pe2.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:40::/48\\s*fe80::5054:ff:fe12:1f04@8<'")
+  pe3.wait_until_succeeds("vtysh -c 'show bgp ipv4 vpn' | grep '\\*>\\s*10.0.0.4/32\\s*10.0.10.3@8<'")
+  pe3.wait_until_succeeds("vtysh -c 'show bgp ipv6 vpn' | grep '\\*>\\s*2001:db8:40::/48\\s*fe80::5054:ff:fe12:1f04@8<'")
 
 
 with subtest("Customer B end to end test"):
