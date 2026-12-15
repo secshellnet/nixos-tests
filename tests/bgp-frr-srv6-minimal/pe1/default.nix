@@ -88,7 +88,7 @@
       exit
 
       router bgp 65000
-        bgp router-id 10.0.0.1
+        bgp router-id 192.0.2.1
         no bgp ebgp-requires-policy
         no bgp default ipv4-unicast
         neighbor PE peer-group
