@@ -1,5 +1,6 @@
 {
   imports = [
+    ./cust-a-bgp.nix
     ./cust-c-static.nix
   ];
   virtualisation.interfaces = {

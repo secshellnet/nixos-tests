@@ -1,6 +1,14 @@
-{ lib, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 {
   name = "bgp-frr-srv6-minimal";
+
+  # required in node ce7 - gobgp module
+  node.pkgsReadOnly = false;
 
   defaults.networking.useDHCP = false;
 
@@ -12,6 +20,7 @@
     # bgp
     ce1 = import ./ce1.nix;
     ce2 = import ./ce2.nix;
+    ce7 = import ./ce7.nix { inherit inputs; };
 
     # ospf
     ce3 = import ./ce3.nix;
@@ -93,13 +102,14 @@
 
 
       with subtest("Verify reverse-path filtering (rp_filter) is disabled on VRF interfaces for IPv4 forwarding"):
-        for m, vrf in [ (pe1, "A"), (pe1, "B"), (pe2, "C"), (pe3, "A"), (pe3, "B"), (pe3, "C") ]:
+        for m, vrf in [ (pe1, "A"), (pe1, "B"), (pe2, "A"), (pe2, "C"), (pe3, "A"), (pe3, "B"), (pe3, "C") ]:
           assert "= 0" in m.succeed(f"sysctl net.ipv4.conf.{vrf}.rp_filter")
 
 
       with subtest("Verify the SRv6 SIDs exist"):
         pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:64::/128.*seg6local uDT46 table 100'")
         pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:65::/128.*seg6local uDT46 table 101'")
+        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:2:aaa:64::/128.*seg6local uDT46 table 100'")
         pe2.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:2:aaa:66::/128.*seg6local uDT46 table 102'")
         pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:64::/128.*seg6local uDT46 table 100'")
         pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:65::/128.*seg6local uDT46 table 101'")
