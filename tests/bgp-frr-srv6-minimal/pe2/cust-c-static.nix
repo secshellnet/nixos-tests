@@ -1,6 +1,6 @@
 {
   virtualisation.interfaces.eth4 = {
-    vlan = 12;
+    vlan = 20;
     assignIP = false;
   };
   networking = {

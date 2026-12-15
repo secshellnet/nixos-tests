@@ -8,7 +8,7 @@ The topology consists of two provider routers and two customer. The provider net
 flowchart LR
   CE1["CE1 (A)"] --10--- PE1
   CE3["CE3 (B)"] --11--- PE1
-  CE5["CE5 (C)"] --12--- PE2
+  CE5["CE5 (C)"] --20--- PE2
   PE1 --5--- PE3
   PE3 --30--- CE2["CE2 (A)"]
   PE3 --31--- CE4["CE4 (B)"]
