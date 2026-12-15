@@ -71,7 +71,7 @@
         route 2001:db8:20::/48 unreachable;
       }
 
-      protocol bgp pe2 {
+      protocol bgp pe {
         local as 65001;
         neighbor fe80::1 as 65000;
         interface "eth1";

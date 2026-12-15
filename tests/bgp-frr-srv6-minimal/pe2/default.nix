@@ -1,14 +1,18 @@
-{ lib, pkgs, ... }:
 {
   imports = [
-    ./cust-a-bgp.nix
-    ./cust-b-ospf.nix
     ./cust-c-static.nix
   ];
-  virtualisation.interfaces.eth1 = {
-    vlan = 20;
-    assignIP = false;
+  virtualisation.interfaces = {
+    eth1 = {
+      vlan = 6;
+      assignIP = false;
+    };
+    eth2 = {
+      vlan = 7;
+      assignIP = false;
+    };
   };
+  boot.kernelModules = [ "vrf" ]; # required for setting strict_mode, which may be applied before the first vrf has been created
   networking = {
     iproute2.enable = true;
     localCommands = ''
@@ -35,6 +39,13 @@
             };
             sysctl.ipv6.seg6_enabled = 1;
           };
+          eth2 = {
+            link = {
+              state = "up";
+              kind = "physical";
+            };
+            sysctl.ipv6.seg6_enabled = 1;
+          };
           loopback = {
             addresses = [ "2001:db8:2:ffff::1/128" ];
             link = {
@@ -43,9 +54,12 @@
             };
           };
         };
-        sysctl.all = {
-          ipv4.forwarding = 1;
-          ipv6.forwarding = 1;
+        sysctl = {
+          all = {
+            ipv4.forwarding = 1;
+            ipv6.forwarding = 1;
+          };
+          vrf.strict_mode = 1;
         };
         routing.rules = [
           {
@@ -53,6 +67,12 @@
             table = "main";
             from = "2001:db8:2:ffff::1";
             to = "2001:db8:1::/48";
+          }
+          {
+            priority = 500;
+            table = "main";
+            from = "2001:db8:2:ffff::1";
+            to = "2001:db8:3::/48";
           }
           {
             priority = 32765;
@@ -67,10 +87,6 @@
       };
     };
   };
-  boot.kernel.sysctl."net.vrf.strict_mode" = 1; # not working
-  systemd.services.frr.preStart = ''
-    ${lib.getExe' pkgs.busybox "sysctl"} -w net.vrf.strict_mode=1
-  '';
   services.frr = {
     bgpd.enable = true;
     isisd.enable = true;
@@ -81,12 +97,16 @@
         ipv6 router isis provider
       exit
 
+      interface eth2
+        ipv6 router isis provider
+      exit
+
       interface loopback
         ipv6 router isis provider
       exit
 
       router bgp 65000
-        bgp router-id 10.0.0.2
+        bgp router-id 192.0.2.2
         no bgp ebgp-requires-policy
         no bgp default ipv4-unicast
         neighbor PE peer-group
@@ -95,6 +115,8 @@
         neighbor PE capability extended-nexthop
         neighbor 2001:db8:1:ffff::1 peer-group PE
         neighbor 2001:db8:1:ffff::1 description PE1
+        neighbor 2001:db8:3:ffff::1 peer-group PE
+        neighbor 2001:db8:3:ffff::1 description PE3
 
         segment-routing srv6
           locator L3VPN
