@@ -6,7 +6,7 @@
     ./cust-c-static.nix
   ];
   virtualisation.interfaces.eth2 = {
-    vlan = 20;
+    vlan = 5;
     assignIP = false;
   };
   networking = {

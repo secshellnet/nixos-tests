@@ -9,7 +9,7 @@ flowchart LR
   CE1["CE1 (A)"] --10--- PE1
   CE3["CE3 (B)"] --11--- PE1
   CE5["CE5 (C)"] --12--- PE1
-  PE1 --20--- PE2
+  PE1 --5--- PE2
   PE2 --30--- CE2["CE2 (A)"]
   PE2 --31--- CE4["CE4 (B)"]
   PE2 --32--- CE6["CE6 (C)"]
