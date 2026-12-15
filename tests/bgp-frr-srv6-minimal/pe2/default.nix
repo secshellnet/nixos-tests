@@ -1,4 +1,3 @@
-{ lib, pkgs, ... }:
 {
   imports = [
     ./cust-c-static.nix
@@ -13,6 +12,7 @@
       assignIP = false;
     };
   };
+  boot.kernelModules = [ "vrf" ]; # required for setting strict_mode, which may be applied before the first vrf has been created
   networking = {
     iproute2.enable = true;
     localCommands = ''
@@ -54,9 +54,12 @@
             };
           };
         };
-        sysctl.all = {
-          ipv4.forwarding = 1;
-          ipv6.forwarding = 1;
+        sysctl = {
+          all = {
+            ipv4.forwarding = 1;
+            ipv6.forwarding = 1;
+          };
+          vrf.strict_mode = 1;
         };
         routing.rules = [
           {
@@ -84,10 +87,6 @@
       };
     };
   };
-  boot.kernel.sysctl."net.vrf.strict_mode" = 1; # not working
-  systemd.services.frr.preStart = ''
-    ${lib.getExe' pkgs.busybox "sysctl"} -w net.vrf.strict_mode=1
-  '';
   services.frr = {
     bgpd.enable = true;
     isisd.enable = true;
