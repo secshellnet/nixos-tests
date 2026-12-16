@@ -31,3 +31,17 @@ flowchart LR
 | CE6 (C) | static        | 10.0.0.6      | 2001:db8:60::/48 (lo: ::100)   |                         |
 
 \* Only used for BGP Router ID / IS-IS ISO Network Address
+
+## Resources
+This test was only possible because of these blog posts:
+
+- https://onvox.net/2022/06/27/srv6-frr/
+- https://onvox.net/2024/02/01/srv6-vyos/
+- https://onvox.net/2024/12/16/srv6-frr/
+- https://onvox.net/2024/12/26/srv6-vyos-revisit/
+- https://bun.pages.forge.hefr.ch/docs/netsimulation/FRR/srv6/
+- https://lwn.net/Articles/823946/
+- https://srv6.md/implementations/linux-kernel/
+- https://oneuptime.com/blog/post/2026-03-20-configure-srv6-linux-iproute2/view
+- https://www.linkedin.com/pulse/poc-frrouting-srv6-l3vpn-ipv4-ipv6and-wireguard-vpn-gonzalez-diaz
+- https://github.com/rodonile/clab-srv6-frr
