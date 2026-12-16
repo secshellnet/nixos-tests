@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 {
-  name = "bgp-frr-srv6-minimal";
+  name = "bgp-frr-srv6";
 
   defaults.networking.useDHCP = false;
 
