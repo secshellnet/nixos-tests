@@ -14,7 +14,7 @@
           kind = "vrf";
           vrf_table = 100;
         };
-        sysctl.ipv4.rp_filter = 0; # not working
+        sysctl.ipv4.rp_filter = 0;
       };
       eth2 = {
         addresses = [ "fe80::1" ];
@@ -26,7 +26,6 @@
       };
     };
   };
-  boot.kernel.sysctl."net.ipv4.conf.A.rp_filter" = 0;
   services.frr.config = ''
     vrf A
     exit-vrf

@@ -14,7 +14,7 @@
           kind = "vrf";
           vrf_table = 102;
         };
-        sysctl.ipv4.rp_filter = 0; # not working
+        sysctl.ipv4.rp_filter = 0;
       };
       eth4 = {
         addresses = [ "fe80::1/64" ];
@@ -26,7 +26,6 @@
       };
     };
   };
-  boot.kernel.sysctl."net.ipv4.conf.C.rp_filter" = 0;
   services.frr.config = ''
     vrf C
       ip route 10.0.0.5/32 fe80::2 eth4

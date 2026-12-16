@@ -1,5 +1,6 @@
 {
   imports = [
+    ../pe.nix
     ./cust-a-bgp.nix
     ./cust-b-ospf.nix
   ];
@@ -13,7 +14,6 @@
       assignIP = false;
     };
   };
-  boot.kernelModules = [ "vrf" ]; # required for setting strict_mode, which may be applied before the first vrf has been created
   networking = {
     iproute2.enable = true;
     localCommands = ''
