@@ -3,29 +3,32 @@
     vlan = 32;
     assignIP = false;
   };
-  networking = {
-    iproute2.rttablesExtraConfig = ''
-      102 C
-    '';
-    ifstate.settings.interfaces = {
-      C = {
-        link = {
-          state = "up";
-          kind = "vrf";
-          vrf_table = 102;
+  systemd.network = {
+    config.routeTables.C = 102;
+    networks = {
+      "14-C" = {
+        matchConfig.Name = "C";
+        linkConfig = {
+          ActivationPolicy = "up";
+          RequiredForOnline = "no";
         };
-        sysctl.ipv4.rp_filter = 0;
       };
-      eth4 = {
-        addresses = [ "fe80::1/64" ];
-        link = {
-          state = "up";
-          kind = "physical";
-          master = "C";
-        };
+      "15-eth4" = {
+        matchConfig.Name = "eth4";
+        address = [ "fe80::1/64" ];
+        networkConfig.VRF = "C";
       };
     };
+    netdevs."C" = {
+      enable = true;
+      netdevConfig = {
+        Kind = "vrf";
+        Name = "C";
+      };
+      vrfConfig.Table = 102;
+    };
   };
+  boot.kernel.sysctl."net.ipv4.conf.C.rp_filter" = 0;
   services.frr.config = ''
     vrf C
       ip route 10.0.0.6/32 fe80::2 eth4

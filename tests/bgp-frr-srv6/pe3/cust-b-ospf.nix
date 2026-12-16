@@ -3,37 +3,40 @@
     vlan = 31;
     assignIP = false;
   };
-  networking = {
-    iproute2.rttablesExtraConfig = ''
-      101 B
-    '';
-    ifstate.settings.interfaces = {
-      B = {
-        link = {
-          state = "up";
-          kind = "vrf";
-          vrf_table = 101;
+  systemd.network = {
+    config.routeTables.B = 101;
+    networks = {
+      "12-B" = {
+        matchConfig.Name = "B";
+        linkConfig = {
+          ActivationPolicy = "up";
+          RequiredForOnline = "no";
         };
-        sysctl.ipv4.rp_filter = 0;
       };
-      eth3 = {
-        addresses = [ "10.0.10.2/31" ];
-        link = {
-          state = "up";
-          kind = "physical";
-          master = "B";
-        };
+      "13-eth3" = {
+        matchConfig.Name = "eth3";
+        address = [ "10.0.10.2/31" ];
+        networkConfig.VRF = "B";
       };
     };
-    firewall.extraCommands = ''
-      iptables -I INPUT -p 89 -j ACCEPT
-      ip6tables -I INPUT -p 89 -j ACCEPT
-
-      ip6tables -A INPUT -p icmpv6 --icmpv6-type 130 -j ACCEPT # MLD Query
-      ip6tables -A INPUT -p icmpv6 --icmpv6-type 131 -j ACCEPT # MLD Report
-      ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
-    '';
+    netdevs."B" = {
+      enable = true;
+      netdevConfig = {
+        Kind = "vrf";
+        Name = "B";
+      };
+      vrfConfig.Table = 101;
+    };
   };
+  networking.firewall.extraCommands = ''
+    iptables -I INPUT -p 89 -j ACCEPT
+    ip6tables -I INPUT -p 89 -j ACCEPT
+
+    ip6tables -A INPUT -p icmpv6 --icmpv6-type 130 -j ACCEPT # MLD Query
+    ip6tables -A INPUT -p icmpv6 --icmpv6-type 131 -j ACCEPT # MLD Report
+    ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
+  '';
+  boot.kernel.sysctl."net.ipv4.conf.B.rp_filter" = 0;
   services.frr = {
     ospfd.enable = true;
     ospf6d.enable = true;
