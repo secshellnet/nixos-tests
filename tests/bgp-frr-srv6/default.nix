@@ -98,12 +98,8 @@
 
 
       with subtest("Verify the SRv6 SIDs exist"):
-        pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:64::/128.*seg6local uDT46 table 100'")
-        pe1.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:1:aaa:65::/128.*seg6local uDT46 table 101'")
-        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:2:aaa:66::/128.*seg6local uDT46 table 102'")
-        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:64::/128.*seg6local uDT46 table 100'")
-        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:65::/128.*seg6local uDT46 table 101'")
-        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:3:aaa:66::/128.*seg6local uDT46 table 102'")
+        for m, node, table in [ (pe1, "1", 100), (pe1, "1", 101), (pe2, "2", 102), (pe3, "3", 100), (pe3, "3", 101), (pe3, "3", 102) ]:
+          m.wait_until_succeeds(f"vtysh -c 'show ipv6 route bgp' | grep 'B>\\* 2001:db8:{node}:aaa:{hex(table)[2:]}::/128.*seg6local uDT46 table {str(table)}'")
 
 
       with subtest("Verify iBGP sessions are established"):
