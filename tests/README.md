@@ -3,7 +3,7 @@
 | Test Name                                 | Tested Software Components            |
 |-------------------------------------------|---------------------------------------|
 | bgp-bird-tcpao                            | BIRD3                                 | <!-- Add FRR when TCP-AO is supported -->
-| bgp-extended-nexthop                      | FRR, BIRD3                            |
+| bgp-extended-nexthop                      | FRR, BIRD3, GoBGP                     |
 | bgp-frr-unnumbered                        | FRR                                   | <!-- Add BIRD when unnumbered peerings are supported -->
 | bgp-frr-vpn-route-leak                    | FRR                                   |
 | bgp-frr-srv6                              | ifstate, systemd-networkd, FRR, BIRD3 | <!-- Neither BIRD nor GoBGP supports the SRv6 functionality we need, so our provider network relies on FRR -->
