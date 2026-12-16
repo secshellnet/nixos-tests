@@ -3,29 +3,32 @@
     vlan = 30;
     assignIP = false;
   };
-  networking = {
-    iproute2.rttablesExtraConfig = ''
-      100 A
-    '';
-    ifstate.settings.interfaces = {
-      A = {
-        link = {
-          state = "up";
-          kind = "vrf";
-          vrf_table = 100;
+  systemd.network = {
+    config.routeTables.A = 100;
+    networks = {
+      "10-A" = {
+        matchConfig.Name = "A";
+        linkConfig = {
+          ActivationPolicy = "up";
+          RequiredForOnline = "no";
         };
-        sysctl.ipv4.rp_filter = 0;
       };
-      eth2 = {
-        addresses = [ "fe80::1" ];
-        link = {
-          state = "up";
-          kind = "physical";
-          master = "A";
-        };
+      "11-eth2" = {
+        matchConfig.Name = "eth2";
+        address = [ "fe80::1/64" ];
+        networkConfig.VRF = "A";
       };
     };
+    netdevs."A" = {
+      enable = true;
+      netdevConfig = {
+        Kind = "vrf";
+        Name = "A";
+      };
+      vrfConfig.Table = 100;
+    };
   };
+  boot.kernel.sysctl."net.ipv4.conf.A.rp_filter" = 0;
   services.frr.config = ''
     vrf A
     exit-vrf
