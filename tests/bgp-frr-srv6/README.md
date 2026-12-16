@@ -1,8 +1,9 @@
-# bgp-frr-srv6-minimal
+# bgp-frr-srv6
 
-This integration test uses a minimal topology to verify IPv6 Segment Routing (SRv6) behavior end to end.
-
-The topology consists of two provider routers and two customer. The provider network uses IPv6, while the customer networks supports both IPv4 and IPv6.
+This test topology connects three customer networks through a ipv6 only provider core using
+IPv6 Segment Routing (SRv6). The provider edge routers (PE1, PE2, and PE3) use IS-IS and MP-BGP
+(AS65000). Customer edge routers use different routing protocols, allowing the test to exercise
+routing interoperability across the core.
 
 ```mermaid
 flowchart LR
@@ -17,14 +18,14 @@ flowchart LR
   PE2 --7--- PE3
 ```
 
-| System  |    Type     |  ASN  | IPv6 Network / (lo Addresses) | Routing Daemon      |
-|---------|-------------|-------|-------------------------------|---------------------|
-| CE1 (A) | BGP         | 65001 | 2001:db8:10::/48 (lo: ::100)  | FRR (bgpd)          |
-| CE3 (B) | OSPF        |       | 2001:db8:30::/48 (lo: ::100)  | FRR (ospfd, ospf6d) |
-| CE5 (C) | static      |       | 2001:db8:50::/48 (lo: ::100)  |                     |
-| PE1     | ISIS/MP-BGP | 65000 | 2001:db8:1::/48 (lo: :ffff::1)| FRR (isisd,bgpd)    |
-| PE2     | ISIS/MP-BGP | 65000 | 2001:db8:2::/48 (lo: :ffff::1)| FRR (isisd,bgpd)    |
-| PE3     | ISIS/MP-BGP | 65000 | 2001:db8:3::/48 (lo: :ffff::1)| FRR (isisd,bgpd)    |
-| CE2 (A) | BGP         | 65001 | 2001:db8:20::/48 (lo: ::100)  | BIRD3               |
-| CE4 (B) | OSPF        |       | 2001:db8:40::/48 (lo: ::100)  | BIRD3               |
-| CE6 (C) | static      |       | 2001:db8:60::/48 (lo: ::100)  |                     |
+| System  |    Type       | IPv6 Network / (lo Addresses)  | Routing Daemon          |
+|---------|---------------|--------------------------------|-------------------------|
+| PE1     | ISIS/MP-BGP   | 2001:db8:1::/48 (lo: :ffff::1) | FRR (`isisd`,`bgpd`)    |
+| PE2     | ISIS/MP-BGP   | 2001:db8:2::/48 (lo: :ffff::1) | FRR (`isisd`,`bgpd`)    |
+| PE3     | ISIS/MP-BGP   | 2001:db8:3::/48 (lo: :ffff::1) | FRR (`isisd`,`bgpd`)    |
+| CE1 (A) | BGP (AS65001) | 2001:db8:10::/48 (lo: ::100)   | FRR (`bgpd`)            |
+| CE2 (A) | BGP (AS65001) | 2001:db8:20::/48 (lo: ::100)   | BIRD3                   |
+| CE3 (B) | OSPF          | 2001:db8:30::/48 (lo: ::100)   | FRR (`ospfd`, `ospf6d`) |
+| CE4 (B) | OSPF          | 2001:db8:40::/48 (lo: ::100)   | BIRD3                   |
+| CE5 (C) | static        | 2001:db8:50::/48 (lo: ::100)   |                         |
+| CE6 (C) | static        | 2001:db8:60::/48 (lo: ::100)   |                         |
