@@ -74,22 +74,17 @@
           """)
 
 
+      pe_peers = [ (pe1, "2"), (pe1, "3"), (pe2, "1"), (pe2, "3"), (pe3, "1"), (pe3, "2") ]
+
+
       with subtest("Verify IS-IS has installed the expected IPv6 route"):
-        pe1.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:2::/48'")
-        pe1.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:3::/48'")
-        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:1::/48'")
-        pe2.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:3::/48'")
-        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:1::/48'")
-        pe3.wait_until_succeeds("vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:2::/48'")
+        for m, peer in pe_peers:
+          m.wait_until_succeeds(f"vtysh -c 'show ipv6 route isis' | grep 'I>\\* 2001:db8:{peer}::/48'")
 
 
       with subtest("Verify the PEs can ping each other"):
-        pe1.wait_until_succeeds("ping -c 1 2001:db8:2:ffff::1")
-        pe1.wait_until_succeeds("ping -c 1 2001:db8:3:ffff::1")
-        pe2.wait_until_succeeds("ping -c 1 2001:db8:1:ffff::1")
-        pe2.wait_until_succeeds("ping -c 1 2001:db8:3:ffff::1")
-        pe3.wait_until_succeeds("ping -c 1 2001:db8:1:ffff::1")
-        pe3.wait_until_succeeds("ping -c 1 2001:db8:2:ffff::1")
+        for m, peer in pe_peers:
+          m.wait_until_succeeds(f"ping -c 1 2001:db8:{peer}:ffff::1")
 
 
       with subtest("Verify reverse-path filtering (rp_filter) is disabled on VRF interfaces for IPv4 forwarding"):
@@ -104,14 +99,8 @@
 
       with subtest("Verify iBGP sessions are established"):
         for afi in [ "ipv4", "ipv6" ]:
-          pe1.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:2:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE2'")
-          pe1.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:3:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE3'")
-
-          pe2.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:1:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE1'")
-          pe2.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:3:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE3'")
-
-          pe3.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:1:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE1'")
-          pe3.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:2:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE2'")
+          for m, peer in pe_peers:
+            m.wait_until_succeeds(f"vtysh -c 'show bgp {afi} summary' | grep '2001:db8:{peer}:ffff::1.*[0-9][0-9]*\\s*[0-9][0-9]*\\s*PE{peer}'")
     ''
     + (builtins.readFile ./test-customer-a.py)
     + (builtins.readFile ./test-customer-b.py)
