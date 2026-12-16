@@ -14,7 +14,7 @@
           kind = "vrf";
           vrf_table = 101;
         };
-        sysctl.ipv4.rp_filter = 0; # not working
+        sysctl.ipv4.rp_filter = 0;
       };
       eth3 = {
         addresses = [ "10.0.10.2/31" ];
@@ -34,7 +34,6 @@
       ip6tables -A INPUT -p icmpv6 --icmpv6-type 132 -j ACCEPT # MLD Done
     '';
   };
-  boot.kernel.sysctl."net.ipv4.conf.B.rp_filter" = 0;
   services.frr = {
     ospfd.enable = true;
     ospf6d.enable = true;
