@@ -2,9 +2,7 @@
 {
   name = "bgp-frr-vpn-route-leak";
 
-  defaults = {
-    networking.firewall.allowedTCPPorts = [ 179 ];
-  };
+  defaults.networking.useDHCP = false;
 
   nodes = {
     router = {
@@ -17,6 +15,11 @@
         ip link set dum0 master management
         ip address add 198.51.100.100/32 dev dum0
         ip address add 2001:db8:100::100/128 dev dum0
+
+        ip link set public up
+        ip link set internal up
+        ip link set management up
+        ip link set dum0 up
       '';
       services.frr = {
         bgpd.enable = true;
@@ -108,7 +111,6 @@
           exit-vrf
 
           router bgp 64496 vrf public
-            no bgp ebgp-requires-policy
             bgp router-id 192.0.2.1
 
             address-family ipv4 unicast
@@ -183,20 +185,20 @@
     router.wait_for_unit("frr.service")
 
     with subtest("Own networks have been leaked into vrf public"):
-      assert "B>* 198.51.100.0/24 [20/0] is directly connected, internal (vrf internal)" in router.succeed("vtysh show -c 'show ip route vrf public'")
-      assert "B>* 2001:db8:100::/48 [20/0] is directly connected, internal (vrf internal)" in router.succeed("vtysh show -c 'show ipv6 route vrf public'")
+      router.wait_until_succeeds("vtysh show -c 'show ip route vrf public' | grep -F 'B>* 198.51.100.0/24 [20/0] is directly connected, internal (vrf internal)'")
+      router.wait_until_succeeds("vtysh show -c 'show ipv6 route vrf public' | grep -F 'B>* 2001:db8:100::/48 [20/0] is directly connected, internal (vrf internal)'")
 
     with subtest("Default route has been leaked into vrf internal"):
-      assert "B>* 0.0.0.0/0 [20/0] is directly connected, public (vrf public)" in router.succeed("vtysh show -c 'show ip route vrf internal'")
-      assert "B>* ::/0 [20/0] is directly connected, public (vrf public)" in router.succeed("vtysh show -c 'show ipv6 route vrf internal'")
+      router.wait_until_succeeds("vtysh show -c 'show ip route vrf internal' | grep -F 'B>* 0.0.0.0/0 [20/0] is directly connected, public (vrf public)'")
+      router.wait_until_succeeds("vtysh show -c 'show ipv6 route vrf internal' | grep -F 'B>* ::/0 [20/0] is directly connected, public (vrf public)'")
 
     with subtest("Management loopback address has been leaked into vrf internal"):
-      assert "B>* 198.51.100.100/32 [20/0] is directly connected, management (vrf management)" in router.succeed("vtysh show -c 'show ip route vrf internal'")
-      assert "B>* 2001:db8:100::100/128 [20/0] is directly connected, management (vrf management)" in router.succeed("vtysh show -c 'show ipv6 route vrf internal'")
+      router.wait_until_succeeds("vtysh show -c 'show ip route vrf internal' | grep -F 'B>* 198.51.100.100/32 [20/0] is directly connected, management (vrf management)'")
+      router.wait_until_succeeds("vtysh show -c 'show ipv6 route vrf internal' | grep -F 'B>* 2001:db8:100::100/128 [20/0] is directly connected, management (vrf management)'")
 
     with subtest("Own networks have been leaked into vrf management"):
-      assert "B>* 198.51.100.0/24 [20/0] is directly connected, internal (vrf internal)" in router.succeed("vtysh show -c 'show ip route vrf management'")
-      assert "B>* 2001:db8:100::/48 [20/0] is directly connected, internal (vrf internal)" in router.succeed("vtysh show -c 'show ipv6 route vrf management'")
+      router.wait_until_succeeds("vtysh show -c 'show ip route vrf management' | grep -F 'B>* 198.51.100.0/24 [20/0] is directly connected, internal (vrf internal)'")
+      router.wait_until_succeeds("vtysh show -c 'show ipv6 route vrf management' | grep -F 'B>* 2001:db8:100::/48 [20/0] is directly connected, internal (vrf internal)'")
 
     with subtest("Management vrf has default route"):
       # rt 64496:200 which contains default route not leaked into management vrf
