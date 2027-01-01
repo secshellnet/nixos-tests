@@ -84,11 +84,11 @@
         "search": "search"
       },
       "locked": {
-        "lastModified": 1796171421,
-        "narHash": "sha256-ZwLvY9uTUBJ1/zd+/TDCFzXFabKIDkwrSq6TDoEI2RQ=",
+        "lastModified": 1798798141,
+        "narHash": "sha256-n+PtYJZlHkde58p2ywAscZn7EiAcnJfzHZdgVk/CTnE=",
         "owner": "wavelens",
         "repo": "gobgp.nix",
-        "rev": "02d8c3b17c047aa3f2b0ccd65d51191b77239c0c",
+        "rev": "d159facc3b26ee9c73554f24e2052c876f9bc6d8",
         "type": "github"
       },
       "original": {
@@ -149,11 +149,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797719385,
-        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
+        "lastModified": 1798703951,
+        "narHash": "sha256-nQAwnpTmcUIDa69zhFZA75nCjxIBDa08l4Eq1ZQAhQ0=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
+        "rev": "32495c760d5d963a175b0048d9447612acc3574f",
         "type": "github"
       },
       "original": {
