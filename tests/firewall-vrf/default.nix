@@ -44,7 +44,7 @@
               chain output-allow {
                 icmp type echo-request accept
                 icmpv6 type {
-                  echo-request, echo-reply,
+                  echo-request,
                   nd-neighbor-solicit, nd-neighbor-advert,
                   nd-router-solicit, nd-router-advert,
                   destination-unreachable, packet-too-big, time-exceeded
@@ -70,7 +70,7 @@
               chain forward-allow {
                 icmp type echo-request accept
                 icmpv6 type {
-                  echo-request, echo-reply,
+                  echo-request,
                   nd-neighbor-solicit, nd-neighbor-advert,
                   nd-router-solicit, nd-router-advert,
                   destination-unreachable, packet-too-big, time-exceeded
@@ -184,26 +184,32 @@
           ip link add A type vrf table 10
           ip link set eth1 master A
           ip link set A up
+          ip -6 address add 2001:db8:10::3/64 dev eth1
           ip -4 route add 192.168.10.0/24 dev A table 20
           ip -6 route add 2001:db8:10::/64 dev A table 20
 
           ip link add B type vrf table 20
           ip link set eth2 master B
           ip link set B up
+          ip -6 address add 2001:db8:20::3/64 dev eth2
           ip -4 route add 192.168.20.0/24 dev B table 10
           ip -6 route add 2001:db8:20::/64 dev B table 10
         '';
         nftables.tables.nixos-fw.content = lib.mkAfter ''
           chain forward-allow {
             ip saddr 192.168.10.1 ip daddr 192.168.20.2 tcp dport 22 accept
+            ip6 saddr 2001:db8:10::1 ip6 daddr 2001:db8:20::2 tcp dport 22 accept
             ip saddr 192.168.20.2 ip daddr 192.168.10.1 tcp dport 22 accept
+            ip6 saddr 2001:db8:20::2 ip6 daddr 2001:db8:10::1 tcp dport 22 accept
           }
 
           chain output-allow {
             # I don't understand why this requires rules in the output chain.
             # These are commented out, but are being added during the test:
             #ip saddr 192.168.10.1 ip daddr 192.168.20.2 tcp dport 22 accept
+            #ip6 saddr 2001:db8:10::1 ip6 daddr 2001:db8:20::2 tcp dport 22 accept
             #ip saddr 192.168.20.2 ip daddr 192.168.10.1 tcp dport 22 accept
+            #ip6 saddr 2001:db8:20::2 ip6 daddr 2001:db8:10::1 tcp dport 22 accept
           }
         '';
       };
@@ -226,19 +232,29 @@
 
     with subtest("Verify routers vrf instances can reach each other"):
       router.wait_until_succeeds("ip vrf exec A ping -c 1 192.168.20.3")
+      router.wait_until_succeeds("ip vrf exec A ping -c 1 2001:db8:20::3")
       router.wait_until_succeeds("ip vrf exec B ping -c 1 192.168.10.3")
+      router.wait_until_succeeds("ip vrf exec B ping -c 1 2001:db8:10::3")
 
     with subtest("Verify machines can ping each other"):
       machine1.wait_until_succeeds("ping -c 1 192.168.20.2")
       machine2.wait_until_succeeds("ping -c 1 192.168.10.1")
+      machine1.wait_until_succeeds("ping -c 1 2001:db8:20::2")
+      machine2.wait_until_succeeds("ping -c 1 2001:db8:10::1")
 
     machine1.fail("nc -z 192.168.20.2 22")
+    machine1.fail("nc -z 2001:db8:20::2 22")
     machine2.fail("nc -z 192.168.10.1 22")
+    machine2.fail("nc -z 2001:db8:10::1 22")
 
     router.succeed("nft add rule inet nixos-fw output-allow ip saddr 192.168.10.1 ip daddr 192.168.20.2 tcp dport 22 accept")
+    router.succeed("nft add rule inet nixos-fw output-allow ip6 saddr 2001:db8:10::1 ip6 daddr 2001:db8:20::2 tcp dport 22 accept")
     router.succeed("nft add rule inet nixos-fw output-allow ip saddr 192.168.20.2 ip daddr 192.168.10.1 tcp dport 22 accept")
+    router.succeed("nft add rule inet nixos-fw output-allow ip6 saddr 2001:db8:20::2 ip6 daddr 2001:db8:10::1 tcp dport 22 accept")
 
     machine1.wait_until_succeeds("nc -z 192.168.20.2 22")
+    machine1.wait_until_succeeds("nc -z 2001:db8:20::2 22")
     machine2.wait_until_succeeds("nc -z 192.168.10.1 22")
+    machine2.wait_until_succeeds("nc -z 2001:db8:10::1 22")
   '';
 }
